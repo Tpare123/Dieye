@@ -1,6 +1,6 @@
 # 叠页 Dieye · PDF 与 Word 分段缩印
 
-[English](README.en.md) · **[下载 Windows x64 便携版](https://github.com/Tpare123/Dieye/releases/latest)** · [图文示例](https://tpare123.github.io/dieye/) · [反馈问题](https://github.com/Tpare123/Dieye/issues)
+[English](README.en.md) · **[下载 Windows x64 便携版](https://github.com/Tpare123/Dieye/releases/latest)** · [虚构样例 PDF](docs/weather.pdf) · [个人网站](https://tpare123.github.io/) · [反馈问题](https://github.com/Tpare123/Dieye/issues)
 
 <img src="assets/dieye.png" width="48" alt="叠页"> ![Windows x64](https://img.shields.io/badge/Windows-x64-1464ce) ![v1.0.0](https://img.shields.io/badge/version-1.0.0-1464ce) ![AGPL](https://img.shields.io/badge/license-AGPL--3.0--or--later-128275)
 

@@ -1,6 +1,6 @@
 # Dieye · Mixed N-up printing for PDF and Word
 
-[简体中文](README.md) · **[Download for Windows x64](https://github.com/Tpare123/Dieye/releases/latest)** · [Illustrated guide](https://tpare123.github.io/en/dieye/) · [Report an issue](https://github.com/Tpare123/Dieye/issues)
+[简体中文](README.md) · **[Download for Windows x64](https://github.com/Tpare123/Dieye/releases/latest)** · [Synthetic sample PDF](docs/weather.pdf) · [Website](https://tpare123.github.io/en/) · [Report an issue](https://github.com/Tpare123/Dieye/issues)
 
 <img src="assets/dieye.png" width="48" alt="Dieye"> ![Windows x64](https://img.shields.io/badge/Windows-x64-1464ce) ![v1.0.0](https://img.shields.io/badge/version-1.0.0-1464ce) ![AGPL](https://img.shields.io/badge/license-AGPL--3.0--or--later-128275)
 
