@@ -1,0 +1,66 @@
+QWidget {color:#182d47; font:14px "Microsoft YaHei UI"; background:#ffffff;selection-background-color:#1468bd;selection-color:white}
+QFrame {border:0}
+QLabel {background:transparent}
+#brand {font-size:21px;font-weight:700;color:#10365b}
+#large {font-size:21px;font-weight:600;color:#20456b}
+#section {font-size:16px;font-weight:600}
+#muted,QLabel#filename {font-size:12px;color:#556880}
+#hint {font-size:12px;color:#146452}
+#workspace,#empty,QScrollArea,#paper {background:#e8eef5}
+#header {border-bottom:1px solid #d9e2ed}
+#toolbar {border-bottom:1px solid #dde4ee}
+#footer {border-top:1px solid #d7e1ec}
+#sidebar {border-right:1px solid #d9e4ee}
+#right {border-left:1px solid #d9e4ee}
+#filename {padding:4px 6px 9px;background:white}
+QPushButton,QComboBox,QDoubleSpinBox {font-size:13px;min-height:22px;padding:6px 10px;border:1px solid #cbd9e6;border-radius:7px;background:white}
+QPushButton:hover,QComboBox:hover,QDoubleSpinBox:hover {border-color:#4287ca;background:#f4f9ff}
+QPushButton:pressed {background:#dbeaff}
+QPushButton:focus,QComboBox:focus,QDoubleSpinBox:focus {border-color:#126dd3}
+#outline {color:#1259a3;font-weight:500}
+#quiet {background:transparent;border:1px solid transparent;color:#215d97;padding:4px 6px}
+#quiet:hover {background:#e8f3ff}
+#quiet:focus {border-color:#80acd8}
+#primary {background:#0867c5;color:white;font-weight:600;padding:9px 18px;border-color:#0867c5}
+#primary:hover {background:#0355ac}
+#primary:disabled {background:#afc5dc;border-color:#afc5dc;color:white}
+QPushButton:disabled,QComboBox:disabled,#quiet:disabled {color:#96a6b7}
+#segments,#fields {background:#eff3f8;border-radius:8px}
+#fields QLabel {background:transparent}
+#tab {padding:3px 8px;border:1px solid transparent;color:#4d6179;background:transparent;border-radius:6px}
+#tab:hover {background:#e0ebf8}
+#tab:checked {background:white;border-color:#d8e1ee;color:#005ead;font-weight:600}
+#tab:focus {border-color:#7facdb}
+#tab:disabled {color:#79899a}
+QListWidget {outline:0;border:none}
+QListWidget::item {padding-left:5px;border-radius:7px;border:1px solid transparent}
+QListWidget::item:selected {background:#e7f2ff;color:#174e8a;border-color:#c1dbf8}
+QListWidget::item:hover {background:#f0f5fb}
+QScrollBar:vertical {background:#f3f6fa;width:10px;margin:0}
+QScrollBar::handle:vertical {background:#adbed0;border-radius:4px;min-height:36px}
+QScrollBar::add-line:vertical,QScrollBar::sub-line:vertical {height:0}
+QProgressBar {background:#dceafa;border:0}
+QProgressBar::chunk {background:#137bc4}
+QToolTip {background:#163457;color:white;border:0;padding:4px}
+QPlainTextEdit {padding:8px;border:1px solid #d6e1ee;border-radius:8px}
+QComboBox::drop-down {border:0;width:24px}
+QComboBox QAbstractItemView {padding:4px;outline:0;selection-background-color:#e1effe;selection-color:#154a81}
+QSpinBox {background:#fff;color:#182d47;border:1px solid #cbd9e6;border-radius:6px;padding:5px 2px;font-size:12px;min-height:21px}
+QSpinBox:focus {border-color:#126dd3}
+QComboBox::down-arrow {image:url("@ASSET@/chevron.svg");width:16px;height:16px}
+QSpinBox::up-button,QSpinBox::down-button {width:15px;border:0;background:#f0f5fb}
+QSpinBox::down-arrow {image:url("@ASSET@/chevron.svg");width:12px;height:12px}
+QSpinBox::up-arrow {image:url("@ASSET@/up.svg");width:12px;height:12px}
+#quick {background:#ffffff;color:#273f58;border:1px solid #d8e3ef;margin:14px;padding:20px;font:15px "Microsoft YaHei UI"}
+QCheckBox {background:transparent;font-size:13px;padding:3px}
+QLineEdit {min-height:28px;padding:3px 7px;border:1px solid #cbd9e6;border-radius:6px;font-size:12px}
+QLineEdit:focus {border-color:#126dd3}
+#fields #tab {padding:3px 5px}
+QCheckBox::indicator {width:15px;height:15px;border-radius:4px;border:1px solid #9db3ca;background:white}
+QCheckBox::indicator:checked {border-color:#1468bd;background:#1468bd;image:url(@ASSET@/check.svg)}
+QCheckBox:disabled {color:#778ba0}
+QCheckBox::indicator:disabled {border-color:#c9d5e2;background:#dee7f0;image:none}
+#density {border-radius:6px;font-weight:600;min-height:23px;color:#244261;background:white}
+#density:checked {border-color:#136bd3;color:#095cb7;background:#e0eeff}
+#density:hover {border-color:#3881d7}
+QCheckBox {spacing:6px;padding:2px 0;background:transparent}

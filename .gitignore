@@ -1,0 +1,16 @@
+/.venv/
+/build/
+/dist/
+/runtime/
+/cache/
+/validation/
+/发行版/
+.codex-backups/
+__pycache__/
+*.pyc
+*.log
+*.ini
+*.report.json
+*.zip
+.env*
+Dieye-preview-*
