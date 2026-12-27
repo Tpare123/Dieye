@@ -63,7 +63,7 @@ def convert_word(source, folder, extension='pdf',shared=None,first=False):
     if not shared or extension=='warm':(profile/'user/registrymodifications.xcu').write_text('''<?xml version="1.0" encoding="UTF-8"?>
 <oor:items xmlns:oor="http://openoffice.org/2001/registry"><item oor:path="/org.openoffice.Office.Common/Security/Scripting"><prop oor:name="MacroSecurityLevel" oor:op="fuse"><value>3</value></prop></item><item oor:path="/org.openoffice.Office.Writer/Content/Update"><prop oor:name="Link" oor:op="fuse"><value>2</value></prop></item></oor:items>''',encoding='utf-8')
     env=os.environ.copy()
-    env.update(TMP=str(folder),TEMP=str(folder))
+    env.update(TMP=str(folder),TEMP=str(folder),PYTHONDONTWRITEBYTECODE='1')
     env.pop('PYTHONHOME',None);env.pop('PYTHONPATH',None)
     env['PATH']=os.pathsep.join([str(binary.parent),os.environ['SystemRoot']+'/System32',os.environ['SystemRoot']])
     if getattr(sys,'frozen',False) and os.name=='nt':

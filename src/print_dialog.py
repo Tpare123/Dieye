@@ -27,7 +27,7 @@ class PrintDialog(QDialog):
         #hint {font-size:12px;color:#226c70}
         """)
         self.index=index;self.preflight=window.preflight
-        self.source=window.files[index];meta=window.cache[index]
+        self.source=window.files[index];self.print_folder=window.directory or self.source.parent;meta=window.cache[index]
         self.opts=window.options(index,printing=True)
         self.doc=self.result=self.mode=self.worker=None
         self.pending=preview.estimate(meta,self.opts)
@@ -332,7 +332,7 @@ class PrintDialog(QDialog):
             name=self.device.currentText()
             path=None
             if name.casefold()=='microsoft print to pdf':
-                path,_=QFileDialog.getSaveFileName(self,'保存打印结果',str(self.source.with_name(self.source.stem+'_打印.pdf')),'PDF 文件 (*.pdf)')
+                path,_=QFileDialog.getSaveFileName(self,'保存打印结果',str(self.print_folder/(self.source.stem+'_打印.pdf')),'PDF 文件 (*.pdf)')
                 if not path:return
                 if not path.lower().endswith('.pdf'):path+='.pdf'
                 if Path(path).exists():raise ValueError('为避免覆盖文件，请选择新的文件名。')

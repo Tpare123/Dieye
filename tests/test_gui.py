@@ -4,6 +4,7 @@ import sys,tempfile,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
 from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QSettings
 from PySide6.QtTest import QTest
 from PySide6.QtGui import QRawFont
 from app import Window
@@ -18,7 +19,7 @@ class GuiTests(unittest.TestCase):
             for i in range(4):
                 p=d.new_page(); p.insert_text((50,60),f'Preview {i}',fontsize=16)
             d.save(source);d.close()
-            window=Window();window.show();window.add_paths([str(source)])
+            window=Window(QSettings(str(Path(folder)/'ui.ini'),QSettings.IniFormat));window.show();window.add_paths([str(source)])
             self.assertTrue(QRawFont.fromFont(window.font()).supportsCharacter(ord('叠')))
             self.assertIsNone(window.directory)
             from desktop_check import wait

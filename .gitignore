@@ -14,3 +14,7 @@ __pycache__/
 *.zip
 .env*
 Dieye-preview-*
+
+/配置/
+/DieyeCache/
+/DieyeData/

@@ -177,19 +177,20 @@ class Export(QThread):
             except Exception as exc:self.done.emit(idx,str(exc))
 
 class Window(QMainWindow):
-    def __init__(self,settings=None):
+    def __init__(self,settings=None,data_base=None):
         super().__init__()
         self.setWindowTitle('叠页  ·  省页打印');self.setWindowIcon(QIcon(str(ROOT/'assets/dieye.ico')))
         self.setMinimumSize(620,290);self.resize(QSize(1240,820).boundedTo(self.screen().availableSize()-QSize(18,44)));self.setAcceptDrops(True)
         QFontDatabase.addApplicationFont(str(ROOT/'assets/fonts/NotoSansSC.ttf'))
         self.setFont(QFont('Microsoft YaHei UI',10))
-        self.prefs=settings or QSettings('Dieye','PrintStudio')
+        self.data_base=data_base or ROOT
+        self.prefs=settings if settings is not None else storage.configuration(ROOT)[0]
         self.tmp=preview.session(ROOT)
         from preflight import Preflight
         self.preflight=Preflight(self)
         self.warm=None;self.recommended=False;self.cache={};self.originals={};self.excerpts={};self.stamps={}
         self.files=[];self.results={};self.errors={};self.history={};self.pending=[];self.positions={}
-        self.directory=None;self.document=None;self.doc_path=None;self.page=0;self.zoom=1.;self.fit='page'
+        self.directory=storage.setting(self.prefs,storage.OUTPUT);self.document=None;self.doc_path=None;self.page=0;self.zoom=1.;self.fit='page'
         self.revision=0;self.active=None;self.proc=None;self.job=0;self.writer=None;self.previous=-1
         self.timer=QTimer(self);self.timer.setSingleShot(True);self.timer.timeout.connect(self.recalc)
         self.poll=QTimer(self);self.poll.timeout.connect(self.update_progress)
@@ -363,6 +364,8 @@ class Window(QMainWindow):
         self.output=button(form,'选择文件夹',self.choose_directory,'folder','outline')
         self.reset=button(form,'输出到原文件位置',self.reset_directory,name='outline')
         self.path_label=label(form,'','hint');self.path_label.setWordWrap(True)
+        self.storage_btn=button(form,'存储位置与缓存',self.show_storage,'sliders','outline')
+        self.storage_btn.setToolTip('查看配置与缓存目录，设置导出和缓存位置')
         form.addStretch()
         self.report_btn=button(form,'查看校验报告',self.show_report,'file','quiet')
         self.reveal_btn=button(form,'打开输出文件夹',self.reveal,'folder','quiet')
@@ -524,10 +527,108 @@ class Window(QMainWindow):
         folder=str(self.directory) if self.directory else '当前 · 各自源文件夹'
         self.path_label.setText(self.fontMetrics().elidedText(folder,Qt.ElideMiddle,215))
         self.path_label.setToolTip(folder)
+    def output_path(self):
+        i=self.queue.currentRow()
+        return self.directory or (self.files[i].parent if 0<=i<len(self.files) else None)
+
+    def active_cache(self):
+        return Path(os.environ.get(storage.KEY) or self.data_base/'cache')
+
+    def save_output(self,path):
+        try:
+            if path:
+                path=Path(path).resolve()
+                storage.separated(path,[self.active_cache(),self.data_base/'cache',
+                    storage.setting(self.prefs,storage.CACHE)],self.data_base/'配置')
+                storage.probe(path,create=False)
+            storage.store(self.prefs,storage.OUTPUT,path)
+        except OSError as error:
+            QMessageBox.warning(self,'无法更改输出位置',str(error))
+            return False
+        self.directory=path
+        self.update_controls()
+        return True
+
     def choose_directory(self):
-        d=QFileDialog.getExistingDirectory(self,'选择统一输出文件夹',str(self.directory or (self.files[0].parent if self.files else Path.home())))
-        if d:self.directory=Path(d);self.update_controls()
-    def reset_directory(self):self.directory=None;self.update_controls()
+        d=QFileDialog.getExistingDirectory(self,'选择统一输出文件夹',str(self.output_path() or ROOT))
+        if d:self.save_output(Path(d))
+
+    def reset_directory(self):
+        self.save_output(None)
+
+    def save_cache(self,parent):
+        try:
+            dest=Path(parent)/'DieyeCache' if parent else self.data_base/'cache'
+            if parent:
+                if not Path(parent).is_dir() or dest.is_symlink() or dest.is_junction():
+                    raise OSError('请选择可用的普通文件夹。')
+                if dest.resolve().is_relative_to(self.active_cache().resolve()) or dest.resolve().is_relative_to(self.data_base/'配置'):
+                    raise OSError('请在当前缓存和配置目录以外选择文件夹。')
+            storage.separated(self.directory,[dest],self.data_base/'配置')
+            storage.probe(dest)
+            storage.store(self.prefs,storage.CACHE,dest if parent else None)
+            return True
+        except OSError as error:
+            QMessageBox.warning(self,'无法更改缓存位置',str(error))
+            return False
+
+    def show_storage(self):
+        dialog=QDialog(self)
+        dialog.setWindowTitle('存储位置 · 叠页')
+        dialog.resize(QSize(505,535).boundedTo(self.screen().availableSize()-QSize(20,55)))
+        container=box(dialog,margin=12)
+        area=QScrollArea()
+        area.setWidgetResizable(True);area.setFrameShape(QFrame.NoFrame)
+        container.addWidget(area,1)
+        panel=QWidget();area.setWidget(panel)
+        layout=box(panel,margin=8,gap=9)
+        def open_dir(path):
+            if not path or not path.is_dir() or not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                QMessageBox.information(dialog,'目录不可用','请检查磁盘是否已连接。')
+        def section(title,getter):
+            row=box(h=True);layout.addLayout(row)
+            label(row,title,'section',1)
+            op=button(row,'打开',lambda:open_dir(getter()),'folder','quiet')
+            field=QLineEdit();field.setReadOnly(True);field.setAccessibleName(title)
+            layout.addWidget(field)
+            def refresh():
+                p=getter()
+                field.setText(str(p) if p else '各自的原文件位置')
+                field.setToolTip(field.text());field.setCursorPosition(0)
+                op.setEnabled(bool(p))
+                op.setToolTip('打开所在文件夹' if p else '使用原件所在位置，请先添加文件。')
+            refresh()
+            return refresh
+        def hint(message):
+            l=label(layout,message,'muted');l.setWordWrap(True)
+            return l
+        out=section('导出文件与校验报告',self.output_path)
+        row=box(h=True);layout.addLayout(row)
+        button(row,'选择文件夹',lambda:(self.choose_directory(),out()))
+        button(row,'输出到原文件位置',lambda:(self.reset_directory(),out()))
+        hint('更改立即生效并记住选择。已导出的文件留在原处。')
+        section('当前预览与打印缓存',self.active_cache)
+        row=box(h=True);layout.addLayout(row)
+        def change(reset=False):
+            path=None if reset else QFileDialog.getExistingDirectory(dialog,'选择缓存的上级目录',str(self.active_cache().parent))
+            if (reset or path) and self.save_cache(path):
+                refresh_cache()
+        button(row,'更改缓存位置',change)
+        button(row,'恢复默认缓存',lambda:change(True))
+        next_label=hint('')
+        next_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        def refresh_cache():
+            after=storage.setting(self.prefs,storage.CACHE) or self.data_base/'cache'
+            next_label.setText(('下次启动使用：'+str(after)+'。' if after!=self.active_cache() else '')+
+                '自选目录下会创建 DieyeCache。重启后生效，旧缓存不搬移。')
+        refresh_cache()
+        section('偏好设置',lambda:Path(self.prefs.fileName()).parent)
+        hint('配置文件保存布局和目录选择。请勿分享配置、缓存或校验报告。')
+        layout.addStretch()
+        button(container,'完成',dialog.accept,name='primary')
+        dialog.exec()
+        dialog.deleteLater()
+
     def choose_files(self):
         dialog=QFileDialog(self,'添加待打印文件')
         dialog.setFileMode(QFileDialog.ExistingFiles)
@@ -784,7 +885,7 @@ class Window(QMainWindow):
         self.view.setEnabled(i>=0);self.reveal_btn.setEnabled(i in self.history)
         self.report_btn.setEnabled(i in self.results or i in self.errors)
         self.clear.setEnabled(idle and bool(self.files))
-        for w in (self.add,self.mode,self.layout_box,self.style_box,self.image_box,self.output,self.reset):w.setEnabled(idle)
+        for w in (self.add,self.mode,self.layout_box,self.style_box,self.image_box,self.output,self.reset,self.storage_btn):w.setEnabled(idle)
         self.fmt.setEnabled(idle and not self.mode.index())
         for b in (self.shrink,self.enlarge,self.fit_btn,self.percent):b.setEnabled(visible)
         self.prev.setEnabled(visible and self.page>0);self.next.setEnabled(visible and self.page+1<len(self.document))
@@ -922,6 +1023,13 @@ class Window(QMainWindow):
         except Exception as e:QMessageBox.warning(self,'无法打开打印设置',str(e))
     def export(self,all_files):
         if self.writer or self.timer.isActive() or (not all_files and self.queue.currentRow() not in self.results):return
+        if self.directory:
+            try:
+                storage.separated(self.directory,[self.active_cache()],self.data_base/'配置')
+                storage.probe(self.directory,create=False)
+            except OSError as error:
+                QMessageBox.warning(self,'输出文件夹不可用',f'{error}\n请重新选择输出位置，或点击“输出到原文件位置”。')
+                return
         items=sorted(self.results.items()) if all_files else [(self.queue.currentRow(),self.results[self.queue.currentRow()])]
         warn=[]
         if all_files and len(items)<len(self.files):warn.append(f'有 {len(self.files)-len(items)} 份文件未通过检查，仅导出其余 {len(items)} 份。')
@@ -977,23 +1085,34 @@ if __name__=='__main__':
         set_app_id('local.dieye.printstudio')
     app=QApplication(sys.argv);app.setStyle('Fusion')
     def choose_cache(path,error):
-        message = f"无法在以下位置创建预览缓存\n{path}\n\n{error}\n\n请选择可写的文件夹。叠页会在其中创建 DieyeCache，安装目录恢复可写后自动优先使用安装目录。"
+        message = f"无法在以下位置创建预览缓存\n{path}\n\n{error}\n\n请选择可写的文件夹。叠页会在其中创建 DieyeCache，如需保留离线目录设置，请取消并先重新连接磁盘。"
         if QMessageBox.question(None,'选择缓存位置',message,QMessageBox.Ok|QMessageBox.Cancel)!=QMessageBox.Ok:
             return None
         return QFileDialog.getExistingDirectory(None,'选择可写的缓存位置')
-    if getattr(sys,'frozen',False):
-        prefs = QSettings('Dieye','PrintStudio')
-        if '--acceptance' in sys.argv:
-            prefs = QSettings(str(Path(sys.argv[-1]).with_suffix('.ini')),QSettings.IniFormat)
-        if not storage.select(ROOT,prefs,choose_cache):
+    try:
+        if '--acceptance' in sys.argv or '--speed-check' in sys.argv:
+            base=ROOT
+            prefs=QSettings(str(Path(sys.argv[2]).with_suffix('.ini')),QSettings.IniFormat)
+        else:
+            prefs,base=storage.configuration(ROOT)
+        if not storage.select(base,prefs,choose_cache):
             sys.exit(1)
+        storage.setting(prefs,storage.OUTPUT)
+    except OSError as error:
+        QMessageBox.critical(None,'无法初始化存储位置',str(error))
+        sys.exit(1)
     if len(sys.argv)>3 and sys.argv[1]=='--speed-check':
         from speed_check import run
         sys.exit(run(app,Window,sys.argv[2:]))
     if '--acceptance' in sys.argv:
         from desktop_check import run
         sys.exit(run(app,Window,sys.argv[2:]))
-    window=Window();window.show()
+    window=Window(prefs,base);window.show()
+    if base!=ROOT:
+        window.info.setText('安装目录在系统盘或不可写，数据目录为 '+str(base))
+        window.info.setToolTip(window.info.text())
+    if window.directory and not window.directory.is_dir():
+        QMessageBox.warning(window,'输出目录已离线','已保留原设置。导出前请重新连接磁盘或选择输出文件夹。')
     if len(sys.argv)>1:window.add_paths(sys.argv[1:])
     sys.exit(app.exec())
 

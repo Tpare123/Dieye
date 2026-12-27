@@ -87,7 +87,7 @@ def run(app,Window,args):
                 assert w.scroll.width()>240 and w.start.isVisible() and w.canvas.width()>75
                 assert w.start.mapTo(w,w.start.rect().bottomRight()).x()<w.width()
                 if n==0:w.grab().save(str(out/f'display-{width}.png'))
-            w.directory=out/'exports';w.start.click()
+            w.directory=out/'exports';w.directory.mkdir(exist_ok=True);w.start.click()
             wait(lambda:w.writer is None)
             saved=w.history[0];r=w.results[0]
             assert core.digest(saved['output'])==r['output_sha256'] and core.digest(file)==original
@@ -111,7 +111,7 @@ def run(app,Window,args):
                 assert not image['applied'] and image['dpi']==180 and image['quality']==80,image
                 assert w.document and w.start.isEnabled()
                 w.grab().save(str(out/f'compression-{i}.png'))
-            w.directory=out/'batch';w.batch.click();wait(lambda:w.writer is None)
+            w.directory=out/'batch';w.directory.mkdir(exist_ok=True);w.batch.click();wait(lambda:w.writer is None)
             assert len(w.history)==2
             for i in range(2):
                 item=w.history[i]
@@ -144,7 +144,7 @@ def run(app,Window,args):
             assert w.queue.currentRow()==0 and len(w.results)==2
             w.batch.click();wait(lambda:w.writer is None)
             assert all(Path(w.history[i]['output']).parent==f.parent for i,f in enumerate([first,second]))
-            w.directory=out/'shared';w.update_controls()
+            w.directory=out/'shared';w.directory.mkdir(exist_ok=True);w.update_controls()
             w.batch.click();wait(lambda:w.writer is None)
             assert len(list(w.directory.glob('*.pdf')))==2
             w.reset.click();assert w.directory is None

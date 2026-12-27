@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · **[Download for Windows x64](https://github.com/Tpare123/Dieye/releases/latest)** · [Synthetic sample PDF](docs/weather.pdf) · [Website](https://tpare123.github.io/en/) · [Report an issue](https://github.com/Tpare123/Dieye/issues)
 
-<img src="assets/dieye.png" width="48" alt="Dieye"> ![Windows x64](https://img.shields.io/badge/Windows-x64-1464ce) ![v1.0.0](https://img.shields.io/badge/version-1.0.0-1464ce) ![AGPL](https://img.shields.io/badge/license-AGPL--3.0--or--later-128275)
+<img src="assets/dieye.png" width="48" alt="Dieye"> ![Windows x64](https://img.shields.io/badge/Windows-x64-1464ce) ![v1.1.0](https://img.shields.io/badge/version-1.1.0-1464ce) ![AGPL](https://img.shields.io/badge/license-AGPL--3.0--or--later-128275)
 
 **How do you print four slides per sheet but give a dense table a whole side?** Dieye lets you choose different pages per sheet by page range in one PDF, DOCX or DOC file. Compare the preview with the original, then print directly or send one print-ready PDF to a copy shop.
 
@@ -73,11 +73,11 @@ For a source with a text layer, prefer direct PDF export. Windows virtual printi
 
 **Does Dieye upload my documents?**
 
-Layout, conversion and OCR run locally. The cache defaults to a folder beside the app with a selectable fallback. Reports can contain file paths. Share only the print-ready document. Manual update checks contact GitHub without sending documents, paths or print history. Links open in the browser.
+Layout, conversion and OCR run locally. Open 存储位置与缓存 to view or change storage. Export preferences persist immediately. Cache changes apply on restart and leave old files in place. Settings and cache prefer the app directory on a writable data drive, then another fixed data drive. See the [folder guide](目录说明.txt). Reports can contain file paths. Share only the print-ready document. Manual update checks contact GitHub without sending documents, paths or print history. Links open in the browser.
 
 **What is supported and how do I upgrade?**
 
-Windows x64, tested on Windows 11. Windows 10, ARM, clean installations and physical printer drivers have limited coverage. The unsigned portable ZIP is about 532 MiB and includes LibreOffice. Compare PowerShell `Get-FileHash` with `SHA256SUMS.txt`. Close the old version, extract into a new writable folder and keep the old one until verified. Use the GitHub icon at the top right to check for updates.
+Windows x64, tested on Windows 11. Windows 10, ARM, clean installations and physical printer drivers have limited coverage. The unsigned portable ZIP is about 532 MiB and includes LibreOffice. Compare PowerShell `Get-FileHash` with `SHA256SUMS.txt`. Close the old version, extract into a new writable folder and keep the old one until verified. On the same PC and account, copy the 配置 folder to retain settings and check the paths. Use the GitHub icon at the top right to check for updates.
 
 ## Development and feedback
 

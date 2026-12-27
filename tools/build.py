@@ -24,6 +24,7 @@ subprocess.run([sys.executable,'-m','PyInstaller','--noconfirm','--windowed','--
 target=stage/'叠页'
 for name in ('runtime','assets','src','tests','tools'):
     shutil.copytree(root/name,target/name,dirs_exist_ok=True,ignore=shutil.ignore_patterns('__pycache__','.filee-component','.codex-backups','Dieye-preview-*','*.pdb','*.pyc','*.log','*.lnk','*.report.json','last-render.bin','验收记录.json'))
+shutil.copy2(root/'目录说明.txt',target/'目录说明.txt')
 shutil.copy2(root/'使用说明.md',target/'使用说明.md')
 licenses=target/'LICENSES';licenses.mkdir(exist_ok=True)
 shutil.copy2(root/'LICENSE',licenses/'Dieye-AGPL.txt')
@@ -42,7 +43,7 @@ for package in ('PySide6','shiboken6','PyMuPDF','Pillow','PyInstaller','numpy','
 (target/'组件版本.json').write_text(json.dumps(versions,indent=2),encoding='utf-8')
 (licenses/'来源说明.txt').write_text('叠页程序源代码与图标随附。\nRapidAI/RapidOCR 中文 PP-OCRv4 识别模型，Apache 2.0，见 assets/ocr/LICENSE，来自 rapidocr-onnxruntime 1.4.4，https://github.com/RapidAI/RapidOCR/blob/main/python/MODEL_LICENSES.md 。\nONNX Runtime (MIT) https://github.com/microsoft/onnxruntime ，NumPy https://numpy.org/ ，许可证随附。\nLibreOffice：The Document Foundation，来自本机已安装的独立运行引擎，完整许可证位于 runtime/libreoffice/LICENSE.html、license.txt、NOTICE。源码：https://www.libreoffice.org/download/download-libreoffice/\nPyMuPDF / MuPDF：https://github.com/pymupdf/PyMuPDF ，AGPL；对应组件许可证随附。\nPySide6 / Qt：https://www.qt.io/qt-for-python ，组件许可证随附。\nPillow：https://python-pillow.org/ ，组件许可证随附。\nPython：https://www.python.org/ ，运行库许可随 PyInstaller 打包。\n叠页新增应用代码以 GNU AGPL v3 或更新版本提供，允许查看、修改、再分发；无需购买许可即可本地使用。\n',encoding='utf-8')
 # A fresh stage only. Never distribute the running application's directory.
-allowed={'叠页.exe','_internal','src','tests','tools','runtime','assets','LICENSES','组件版本.json','使用说明.md'}
+allowed={'叠页.exe','_internal','src','tests','tools','runtime','assets','LICENSES','组件版本.json','使用说明.md','目录说明.txt'}
 if {p.name for p in target.iterdir()} != allowed:
     raise SystemExit('发行目录不干净或组件缺失，请在空目录重新构建')
 for path in ('_internal/PySide6/plugins/platforms/qwindows.dll','runtime/libreoffice/program/soffice.com',
