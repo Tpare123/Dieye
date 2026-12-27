@@ -32,9 +32,13 @@ class GuiTests(unittest.TestCase):
             window.turn(1);self.assertEqual(window.counter.text(),'2 / 4')
             window.view.group.button(0).click()
             self.assertEqual(window.counter.text(),'1 / 1')
+            shown=[]
+            window.reveal_outputs=shown.append
             window.start.click()
             wait(lambda:window.writer is None)
             self.assertTrue(Path(window.history[0]['output']).exists())
+            self.assertEqual(shown,[[window.history[0]['output']]])
+            self.assertFalse(list(Path(folder).glob('*.report.json')))
             self.assertFalse(window.canvas.pixmap().isNull())
             window.clear_queue()
             self.assertEqual(window.queue.count(),0)

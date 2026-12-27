@@ -9,7 +9,7 @@ from PySide6.QtNetwork import QNetworkAccessManager, QNetworkRequest
 from PySide6.QtWidgets import (QDialog, QHBoxLayout, QLabel, QPushButton,
                                QScrollArea, QVBoxLayout, QWidget)
 
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 REPO = "Tpare123/Dieye"
 HOME = "https://github.com/" + REPO
 API = "https://api.github.com/repos/" + REPO + "/releases/latest"

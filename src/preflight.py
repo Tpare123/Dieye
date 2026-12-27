@@ -1,4 +1,5 @@
 """One in-flight or verified print job per window, bound to the completed import."""
+from concurrent.futures import Future
 import hashlib,json,shutil,sys,tempfile
 from pathlib import Path
 from PySide6.QtCore import QObject,QProcess,QTimer,Signal
@@ -9,6 +10,7 @@ class Preflight(QObject):
     def __init__(self,window):
         super().__init__(window)
         self.proc=self.key=self.work=self.result=None
+        self.ticket=None
         self.error=''
         self.delay=QTimer(self)
         self.delay.setSingleShot(True)
@@ -21,9 +23,25 @@ class Preflight(QObject):
         self.error=''
         if child:
             child.kill();child.waitForFinished(2500);child.deleteLater()
+        if self.ticket is not None and not self.ticket.done():
+            self.ticket.cancel()
+        if self.ticket is not None:self.work=None
+        self.ticket=None
         if self.work:
             shutil.rmtree(self.work,ignore_errors=True)
             self.work=None
+
+    def for_export(self,source,opts,cached):
+        # Never hand a print-only approximation to a different export job.
+        if (self.key!=(source,opts,cached) or opts['fmt']!='pdf' or
+                not (self.proc or self.result)):
+            return None
+        if self.ticket is None:
+            self.ticket=Future()
+            if self.result:
+                self.ticket.set_result(dict(self.result))
+        # This PDF may now be the active preview. The session owns it until exit.
+        return self.ticket
 
     def schedule(self):
         self.delay.start(320)
@@ -81,6 +99,9 @@ class Preflight(QObject):
             self.verify(r)
             self.result=r
         except Exception as exc:self.error=str(exc)
+        if self.ticket is not None and not self.ticket.done():
+            if self.result:self.ticket.set_result(dict(self.result))
+            else:self.ticket.set_exception(ValueError(self.error))
         self.finished.emit()
 
     def verify(self,r):

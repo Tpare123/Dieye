@@ -30,11 +30,7 @@ def targets(src, dst):
     if src == dst or dst.exists() or report.exists():
         raise ValueError('Use a NEW output path; overwriting is disabled')
     dst.parent.mkdir(parents=True, exist_ok=True)
-    return src, dst, report
-
-
-def write_report(path, data):
-    path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+    return src, dst
 
 
 def docx_data(path):
@@ -90,7 +86,7 @@ def verify_docx(src, dst):
 
 
 def compact(args):
-    src, dst, report = targets(args.input, args.output)
+    src, dst = targets(args.input, args.output)
     original_hash = digest(src)
     data = docx_data(src)
     found = risks(data)
@@ -188,14 +184,13 @@ def compact(args):
                   input_sha256=original_hash, output_sha256=digest(dst), checked_zip_members=checked,
                   formatted_paragraphs=count, page_count='requires Word export',
                   note='Render both documents and inspect all pages before delivery.')
-    write_report(report, result)
     return result
 
 
 def pdf(args):
     import pymupdf as fitz
     from PIL import Image, ImageChops, ImageStat
-    src, dst, report = targets(args.input, args.output)
+    src, dst = targets(args.input, args.output)
     previews = Path(str(dst)+'.preview')
     if previews.exists():
         raise ValueError('Preview folder exists; use a new output path')
@@ -273,8 +268,7 @@ def pdf(args):
         result['input_unchanged'] = digest(src) == original_hash
         if failures or not result['input_unchanged']:
             result.update(status='failed', failed_source_pages=failures)
-            write_report(report, result)
-            raise ValueError('Integrity check failed; report saved, output not published')
+            raise ValueError('Integrity check failed; output not published')
         previews.mkdir()
         for i, p in enumerate(check):
             p.get_pixmap(matrix=fitz.Matrix(1.5,1.5), alpha=False).save(previews/f'page-{i+1:04}.png')
@@ -284,7 +278,6 @@ def pdf(args):
         candidate.rename(dst)
     result.update(status='automatic_checks_passed_visual_review_required', output_sha256=digest(dst),
                   preview_directory=str(previews))
-    write_report(report,result)
     return result
 
 

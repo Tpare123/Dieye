@@ -411,20 +411,21 @@ def publish(result,directory=None,confirmed=False,extra_docx=False):
     source=Path(result['input']);artifact=Path(result['artifact'])
     if (core.digest(source)!=result['input_sha256'] or core.digest(artifact)!=result['output_sha256']
         or core.digest(result['preview'])!=result['preview_sha256']):raise NeedsReview('原件或预览已更新，请重新生成')
+    if result.get('baseline_sha256') and core.digest(result['baseline'])!=result['baseline_sha256']:
+        raise NeedsReview('原版缓存已变化，请重新生成预览')
     folder=Path(directory).resolve() if directory else source.parent
     folder.mkdir(exist_ok=True,parents=True)
     tag='_省页打印' if result['mode']=='save' else '_格式转换'
     dst=unique_output(source,folder,'.'+result['fmt'],tag)
-    report=Path(str(dst)+'.report.json')
     public={k:v for k,v in result.items() if k not in ('artifact','preview','baseline','native')}
-    public.update(output=str(dst),report=str(report),user_acknowledged=confirmed)
+    public.update(output=str(dst),user_acknowledged=confirmed)
     written=[]
-    def stage(file,src=None):
+    def stage(file,src,expected):
         tmp=file.with_name('.dieye-'+uuid.uuid4().hex+'.part')
         try:
-            if src:shutil.copyfile(src,tmp)
-            else:core.write_report(tmp,public)
-            if src and core.digest(tmp)!=core.digest(src):raise IOError('写入核对失败')
+            shutil.copyfile(src,tmp)
+            if core.digest(tmp)!=expected or core.digest(src)!=expected:raise IOError('写入核对失败')
+            if core.digest(source)!=result['input_sha256']:raise NeedsReview('原件已变化，请重新导入')
             if os.name=='nt':tmp.rename(file)
             else:os.link(tmp,file)
             written.append(file)
@@ -432,9 +433,8 @@ def publish(result,directory=None,confirmed=False,extra_docx=False):
     try:
         if extra_docx and result['native'] and result['fmt']=='pdf':
             aux=unique_output(source,folder,'.docx')
-            stage(aux,result['native']);public['compact_docx']=str(aux)
-        stage(report)
-        stage(dst,artifact)
+            stage(aux,result['native'],core.digest(result['native']));public['compact_docx']=str(aux)
+        stage(dst,artifact,result['output_sha256'])
     except Exception:
         for path in written:path.unlink(missing_ok=True)
         raise

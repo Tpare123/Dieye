@@ -47,6 +47,7 @@ def run(app,Window,args):
     def record():path.write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding='utf8')
     app.setAttribute(Qt.AA_DontUseNativeDialogs,True)
     w=Window(QSettings(str(out/'test.ini'),QSettings.IniFormat))
+    if not config.get('reveal'):w.reveal_outputs=lambda paths:None
     try:
         w.show();QTest.qWait(300)
         if config.get('about'):
@@ -89,7 +90,9 @@ def run(app,Window,args):
                 if n==0:w.grab().save(str(out/f'display-{width}.png'))
             w.directory=out/'exports';w.directory.mkdir(exist_ok=True);w.start.click()
             wait(lambda:w.writer is None)
+            wait(lambda:not w.reveals)
             saved=w.history[0];r=w.results[0]
+            assert not Path(saved['output']+'.report.json').exists()
             assert core.digest(saved['output'])==r['output_sha256'] and core.digest(file)==original
             summary.append(dict(case=c['action'],format=file.suffix,source_pages=r['source_pages'],result_pages=r['output_pages'],
                 elapsed=round(time.monotonic()-start,2),first_without_selection=True,nonblank=True,export=saved['output'],

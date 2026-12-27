@@ -73,7 +73,7 @@ For a source with a text layer, prefer direct PDF export. Windows virtual printi
 
 **Does Dieye upload my documents?**
 
-Layout, conversion and OCR run locally. Open 存储位置与缓存 to view or change storage. Export preferences persist immediately. Cache changes apply on restart and leave old files in place. Settings and cache prefer the app directory on a writable data drive, then another fixed data drive. See the [folder guide](目录说明.txt). Reports can contain file paths. Share only the print-ready document. Manual update checks contact GitHub without sending documents, paths or print history. Links open in the browser.
+Layout, conversion and OCR run locally. Open 存储位置与缓存 to view or change storage. Export preferences persist immediately. Cache changes apply on restart and leave old files in place. Settings and cache prefer the app directory on a writable data drive, then another fixed data drive. See the [folder guide](目录说明.txt). Starting with source version 1.1.1, matching PDF layouts reuse background checks. Review the report in the app without a JSON sidecar. After export, Dieye selects the files in Explorer, reusing an open folder when available. Manual update checks contact GitHub without sending documents, paths or print history. Links open in the browser.
 
 **What is supported and how do I upgrade?**
 

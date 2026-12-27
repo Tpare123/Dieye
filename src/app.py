@@ -45,7 +45,7 @@ def command():
             import hashlib
             payload_bytes=req.read_bytes()
             if hashlib.sha256(payload_bytes).hexdigest()!=os.environ.pop('DIEYE_JOB_SHA256',''):
-                raise ValueError('打印请求已变化，请重新打开窗口')
+                raise ValueError('校验请求已变化，请重试')
             args=json.loads(payload_bytes)
             args['print_check']=True
         else:
@@ -135,39 +135,70 @@ class Segments(QFrame):
     def index(self):return self.group.checkedId()
     def select(self,i):self.group.button(i).setChecked(True)
 
+class Reveal(QThread):
+    failed=Signal(str)
+    def __init__(self,paths,parent):
+        super().__init__(parent)
+        self.paths=paths
+    def run(self):
+        try:
+            from explorer_reveal import reveal
+            errors=reveal(self.paths)
+            if not errors:return
+        except Exception:
+            errors=[str(Path(self.paths[0]).parent)]
+        self.failed.emit('文件已保存，无法自动选中，请打开 '+errors[0])
+
 class Export(QThread):
     done=Signal(int,object)
     progress=Signal(str)
-    def __init__(self,items,folder,confirmed,root):
-        super().__init__();self.items=items;self.folder=folder;self.confirmed=confirmed;self.root=root
+    def __init__(self,items,folder,confirmed,root,jobs):
+        super().__init__();self.items=items;self.folder=folder;self.confirmed=confirmed;self.root=root;self.jobs=jobs
     def run(self):
         import subprocess
         for idx,r in self.items:
             if self.isInterruptionRequested():break
             try:
                 if not r.get('estimated'):
-                    publishable={k:v for k,v in r.items() if k not in ('options','baseline_sha256')}
+                    publishable={k:v for k,v in r.items() if k!='options'}
                     self.done.emit(idx,(publish(publishable,self.folder,self.confirmed),r))
                     continue
-                work=Path(tempfile.mkdtemp(prefix='export-',dir=self.root))
-                req=work/'request.json';resp=work/'result.json'
-                request=dict(source=r['input'],workspace=str(work),
-                             cached={k:r[k] for k in ('input_sha256','baseline_sha256','baseline')},**r['options'])
-                req.write_text(json.dumps(request),encoding='utf8')
-                args=[] if getattr(sys,'frozen',False) else [str(Path(__file__).resolve())]
-                with subprocess.Popen([sys.executable,*args,'--prepare',str(req),str(resp)],
-                     creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as proc:
-                    start=time.monotonic()
-                    while proc.poll() is None:
-                        if self.isInterruptionRequested() or time.monotonic()-start>1200:
-                            proc.terminate()
-                            raise RuntimeError('已取消导出或处理超时')
-                        try:self.progress.emit(json.loads((work/'event.json').read_text('utf8'))['message'])
-                        except (OSError,ValueError,KeyError):pass
-                        self.msleep(180)
-                data=json.loads(resp.read_text('utf8'))
-                if not data['ok']:raise ValueError(data['error'])
-                final=data['result']
+                cached,proof,ticket=self.jobs[idx]
+                if ticket is not None:
+                    self.progress.emit('正在复用已核对的排版，检查原件与输出…' if ticket.done() else '正在完成后台逐页核对…')
+                    deadline=time.monotonic()+1200
+                    while not ticket.done():
+                        if self.isInterruptionRequested():return
+                        if time.monotonic()>deadline:raise RuntimeError('等待校验超时，请重新导出')
+                        self.msleep(35)
+                    final=ticket.result().copy()
+                    if (Path(final['input'])!=Path(r['input']) or final['input_sha256']!=cached['input_sha256']
+                            or final['baseline']!=cached['baseline'] or final['fmt']!='pdf'):
+                        raise ValueError('校验结果已过期，请重新生成预览')
+                else:
+                    work=Path(tempfile.mkdtemp(prefix='export-',dir=self.root))
+                    req=work/'request.json';resp=work/'result.json'
+                    import hashlib
+                    request=dict(source=r['input'],workspace=str(work),cached=cached,**r['options'])
+                    if proof:request['verified_import']=proof
+                    payload=json.dumps(request).encode('utf8')
+                    req.write_bytes(payload)
+                    env=dict(os.environ,DIEYE_JOB_SHA256=hashlib.sha256(payload).hexdigest())
+                    args=[] if getattr(sys,'frozen',False) else [str(Path(__file__).resolve())]
+                    with subprocess.Popen([sys.executable,*args,'--print-check',str(req),str(resp)],env=env,
+                         creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0)) as proc:
+                        start=time.monotonic()
+                        while proc.poll() is None:
+                            if self.isInterruptionRequested() or time.monotonic()-start>1200:
+                                proc.terminate()
+                                raise RuntimeError('已取消导出或处理超时')
+                            try:self.progress.emit(json.loads((work/'event.json').read_text('utf8'))['message'])
+                            except (OSError,ValueError,KeyError):pass
+                            self.msleep(60)
+                    data=json.loads(resp.read_text('utf8'))
+                    if not data['ok']:raise ValueError(data['error'])
+                    final=data['result']
+                final['baseline_sha256']=cached['baseline_sha256']
                 if self.isInterruptionRequested():break
                 if r['review_required'] or (r['pages'] and not final['pages'] and final['method']=='original'):
                     self.done.emit(idx,('review',final))
@@ -188,6 +219,7 @@ class Window(QMainWindow):
         self.tmp=preview.session(ROOT)
         from preflight import Preflight
         self.preflight=Preflight(self)
+        self.reveals=set()
         self.warm=None;self.recommended=False;self.cache={};self.originals={};self.excerpts={};self.stamps={}
         self.files=[];self.results={};self.errors={};self.history={};self.pending=[];self.positions={}
         self.directory=storage.setting(self.prefs,storage.OUTPUT);self.document=None;self.doc_path=None;self.page=0;self.zoom=1.;self.fit='page'
@@ -602,7 +634,7 @@ class Window(QMainWindow):
         def hint(message):
             l=label(layout,message,'muted');l.setWordWrap(True)
             return l
-        out=section('导出文件与校验报告',self.output_path)
+        out=section('导出文件',self.output_path)
         row=box(h=True);layout.addLayout(row)
         button(row,'选择文件夹',lambda:(self.choose_directory(),out()))
         button(row,'输出到原文件位置',lambda:(self.reset_directory(),out()))
@@ -623,7 +655,7 @@ class Window(QMainWindow):
                 '自选目录下会创建 DieyeCache。重启后生效，旧缓存不搬移。')
         refresh_cache()
         section('偏好设置',lambda:Path(self.prefs.fileName()).parent)
-        hint('配置文件保存布局和目录选择。请勿分享配置、缓存或校验报告。')
+        hint('校验报告仅在软件内查看。请勿分享配置和缓存。')
         layout.addStretch()
         button(container,'完成',dialog.accept,name='primary')
         dialog.exec()
@@ -1002,7 +1034,15 @@ class Window(QMainWindow):
         button(v,'关闭',d.accept,name='outline');d.exec()
     def reveal(self):
         r=self.history.get(self.queue.currentRow())
-        if r:QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(r['output']).parent)))
+        if r:self.reveal_outputs([r['output']])
+    def reveal_outputs(self,paths):
+        if not paths:return
+        task=Reveal(paths,self)
+        self.reveals.add(task)
+        task.failed.connect(self.info.setText)
+        task.finished.connect(lambda:self.reveals.discard(task))
+        task.finished.connect(task.deleteLater)
+        task.start()
     def print_progress(self):
         job=self.preflight
         i=self.queue.currentRow()
@@ -1042,8 +1082,22 @@ class Window(QMainWindow):
             if not r.get('estimated'):
                 r['options']=self.options(i)
                 r['baseline_sha256']=self.cache[i]['baseline_sha256']
-        if self.preflight.proc:self.preflight.reset()
-        self.writer=Export(items,self.directory,bool(risky),self.tmp.name)
+        jobs={}
+        self.saved_paths=[]
+        for i,r in items:
+            if not r.get('estimated'):continue
+            meta=self.cache[i]
+            cached={k:r[k] for k in ('input_sha256','baseline_sha256','baseline')}
+            if not meta.get('_verified_import') or any(meta[k]!=v for k,v in cached.items()):
+                self.info.setText('请等待原件核对完成或重新生成预览。')
+                return
+            proof=None
+            if self.files[i].suffix.lower()=='.docx' and meta.get('word_content_check'):
+                proof=dict(source=str(self.files[i]),**cached,check=meta['word_content_check'],sheets=meta['sheets'])
+            ticket=self.preflight.for_export(self.files[i],r['options'],cached)
+            jobs[i]=(cached,proof,ticket)
+        if self.preflight.proc and not any(job[2] for job in jobs.values()):self.preflight.reset()
+        self.writer=Export(items,self.directory,bool(risky),self.tmp.name,jobs)
         self.writer.progress.connect(self.info.setText)
         self.writer.done.connect(self.saved);self.writer.finished.connect(self.export_complete)
         self.info.setText('正在生成打印文件并完整核对…');self.update_buttons();self.writer.start()
@@ -1063,15 +1117,19 @@ class Window(QMainWindow):
             else:
                 QMessageBox.warning(self,'未导出','拼版未通过核对，已显示原版。请查看校验报告并调整方案。')
             return
+        self.saved_paths.append(saved['output'])
         self.history[i]=saved;self.status(i,'已保存 · '+saved['fmt'].upper())
     def export_complete(self):
         self.writer.deleteLater();self.writer=None;self.display();self.start_job()
+        self.reveal_outputs(self.saved_paths)
         i=self.queue.currentRow()
         if i in self.results and not self.results[i].get('estimated') and i not in self.history and self.results[i]['review_required']:
             self.info.setText('已生成可编辑预览，请对照原件，确认后再次点击导出。')
     def closeEvent(self,e):
         if self.writer:
             QMessageBox.information(self,'正在保存','请等待当前导出完成。');e.ignore();return
+        if any(t.isRunning() for t in self.reveals):
+            e.ignore();QTimer.singleShot(120,self.close);return
         self.preflight.reset();self.stop_job();self.close_doc()
         if self.warm:self.warm.kill();self.warm.waitForFinished(3000);self.warm_temp.cleanup()
         self.tmp.cleanup();self.prefs.sync();e.accept()

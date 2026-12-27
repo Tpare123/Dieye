@@ -109,7 +109,7 @@ def estimate(meta,opts):
         source_pages=n,method_label=lay.LABEL[choice['method']],floor=floor,fmt=opts['fmt'],
         reduction_percent=round((1-choice['output_pages']/n)*100,1),options=opts,estimated=True,
         image_compression=images.settings(opts['compression'],opts['image_dpi'],opts['image_quality']),
-        review_required=editable,review_note=hint,checks='预览仅用于选方案。导出将重新核对原件、每页文字、顺序、图片和区域。',
+        review_required=editable,review_note=hint,checks='预览仅用于选方案。导出前完整核对原件、每页文字、顺序、图片和区域。',
         plan={'compared':plans,'excluded':failed},review_regions=[],word_content_check=meta.get('word_content_check'))
 
 class Pages:

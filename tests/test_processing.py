@@ -70,7 +70,8 @@ class ProcessingTests(unittest.TestCase):
                 self.assertEqual(s,''.join(f'Page{i+1}contentintact' for i in range(4)))
             self.assertEqual(Path(result['output']).parent,source.parent)
             self.assertEqual(source.read_bytes(),original)
-            self.assertTrue(Path(result['report']).exists())
+            self.assertNotIn('report',result)
+            self.assertEqual(set(source.parent.iterdir()),{source,Path(result['output'])})
     def test_annotations_require_decision(self):
         with tempfile.TemporaryDirectory() as folder:
             source=Path(folder)/'notes.pdf'
