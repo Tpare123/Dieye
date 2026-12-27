@@ -2,7 +2,7 @@
 
 [English](README.en.md) · **[下载 Windows x64 便携版](https://github.com/Tpare123/Dieye/releases/latest)** · [虚构样例 PDF](docs/weather.pdf) · [个人网站](https://tpare123.github.io/) · [反馈问题](https://github.com/Tpare123/Dieye/issues)
 
-<img src="assets/dieye.png" width="48" alt="叠页"> ![Windows x64](https://img.shields.io/badge/Windows-x64-1464ce) ![v1.1.0](https://img.shields.io/badge/version-1.1.0-1464ce) ![AGPL](https://img.shields.io/badge/license-AGPL--3.0--or--later-128275)
+<img src="assets/dieye.png" width="48" alt="叠页"> ![Windows x64](https://img.shields.io/badge/Windows-x64-1464ce) ![v1.1.1](https://img.shields.io/badge/version-1.1.1-1464ce) ![AGPL](https://img.shields.io/badge/license-AGPL--3.0--or--later-128275)
 
 **想把讲义四合一打印，又怕其中一张表格缩小后看不清？** 用叠页给同一份 PDF、DOCX 或 DOC 的不同页码设置不同的每面页数。预览后直接打印，或生成一份排好版的 PDF 交给打印店，对方无需再设拼版参数。
 
@@ -73,7 +73,7 @@
 
 **资料会传到网上吗？**
 
-排版、转换和 OCR 在本机完成。点击右侧「存储位置与缓存」查看、打开或更改目录。输出选择立即保存，默认跟随各自原件。配置和缓存优先放在程序旁，安装在系统盘或无法写入时优先使用其他固定磁盘。切换缓存下次启动生效，旧文件保留。详见[目录说明](目录说明.txt)。从源码版 1.1.1 起，同一排版的 PDF 导出可复用后台完整核对结果。校验报告在软件内查看，不再另存 JSON。导出后自动在资源管理器选中成品，优先复用已打开的窗口。手动检查更新会访问 GitHub，不发送文档、路径或打印记录。外部链接由浏览器打开。
+排版、转换和 OCR 在本机完成。点击右侧「存储位置与缓存」查看、打开或更改目录。输出选择立即保存，默认跟随各自原件。配置和缓存优先放在程序旁，安装在系统盘或无法写入时优先使用其他固定磁盘。切换缓存下次启动生效，旧文件保留。详见[目录说明](目录说明.txt)。从 1.1.1 起，同一排版的 PDF 导出可复用后台完整核对结果。校验报告在软件内查看，不再另存 JSON。导出后自动在资源管理器选中成品，优先复用已打开的窗口。手动检查更新会访问 GitHub，不发送文档、路径或打印记录。外部链接由浏览器打开。
 
 **适合哪些电脑？怎样升级？**
 
